@@ -36,6 +36,36 @@ interface Board { note: string; save(name: string, score: number): Promise<void>
     } };
   }
 
+  // Database online (Firebase Realtime Database): jalan di hosting statis seperti GitHub Pages.
+  // Isi dengan URL database kamu, contoh: https://natal-2026-default-rtdb.asia-southeast1.firebasedatabase.app
+  const FIREBASE_URL = 'https://natal-ca582-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+  async function firebaseBoard(): Promise<Board | null> {
+    const base = FIREBASE_URL.replace(/\/+$/, '');
+    if (!base) return null;
+    // Firebase tidak mengizinkan titik di nama kunci, jadi disimpan sebagai koma
+    const load = async () => {
+      const res = await fetch(base + '/scores.json?orderBy="$value"&limitToLast=10', { cache: 'no-store' });
+      if (!res.ok) throw new Error('gagal');
+      const data: Entries = (await res.json()) || {};
+      render(Object.entries(data).map(([k, s]): [string, number] => [k.replace(/,/g, '.'), s]));
+    };
+    const refresh = () => load().then(() => note('Peringkat online.'), () => note('Peringkat belum bisa dimuat.'));
+    await refresh();
+    // skor pemain lain ikut muncul selama tab GAME terbuka
+    setInterval(() => { if (el('board').closest('section')!.hidden === false && !document.hidden) load().catch(() => {}); }, 10000);
+    return { note: el('mode').textContent || '', async save(name, score) {
+      const url = base + '/scores/' + encodeURIComponent(name.replace(/\./g, ',')) + '.json';
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error('gagal');
+      if (score > (Number(await res.json()) || 0)) {
+        const put = await fetch(url, { method: 'PUT', body: JSON.stringify(score) });
+        if (!put.ok) throw new Error('gagal');
+      }
+      await load();
+    } };
+  }
+
   // Hosting sendiri: leaderboard.php
   async function phpBoard(): Promise<Board | null> {
     try {
@@ -76,7 +106,7 @@ interface Board { note: string; save(name: string, score: number): Promise<void>
   }
 
   const ready: Promise<Board> = (async () => {
-    const board = (await claudeBoard()) || (await phpBoard()) || localBoard();
+    const board = (await claudeBoard()) || (await firebaseBoard()) || (await phpBoard()) || localBoard();
     note(board.note);
     return board;
   })();
