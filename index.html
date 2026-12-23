@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>People Of Ilusion Natal 2026</title>
+<meta name="claude:search" content="Hitung mundur Natal 2026 bergaya game pixel retro, dengan pemutar musik Natal, mini game Natal Run, dan pohon pixel berisi enam ucapan.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#0a0822">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ctext y=%2713%27 font-size=%2714%27%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="style.css?v=20261223a">
+<main>
+  <div class="garland" id="garland" aria-hidden="true"></div>
+  <header><h1>PEOPLE OF ILUSION</h1><p lang="en">Waiting for Christmas 2026</p></header>
+
+  <section class="win" id="wait"><h2>COUNTDOWN.EXE<i></i></h2><div class="body center">
+    <p id="date"></p>
+    <div class="clock" role="timer" aria-label="Sisa jam dan menit"><b id="h">00</b><b id="m">00</b></div>
+    <div class="stats">
+      <div><b id="d">0</b><span>hari</span></div>
+      <div><b id="s">00</b><span>detik</span></div>
+      <div><b id="pt">0%</b><span>Desember</span></div>
+    </div>
+    <div class="load"><i id="p"></i></div>
+    
+  </div></section>
+
+  <section class="win" id="xmas" hidden><h2>SELAMAT-NATAL.EXE<i></i></h2><div class="body center">
+    <canvas id="tree" width="30" height="32" role="img" aria-label="Pohon Natal pixel"></canvas>
+    <div class="mods" id="mods"></div>
+    <div id="wish" aria-live="polite">Nyalakan keenam lampu (<span>0/6</span>) untuk menyalakan bintang.</div>
+    
+  </div></section>
+
+  <section class="win" id="gamewin" data-tab="game" hidden><h2>NATAL-RUN.EXE<i></i></h2>
+    <div class="name"><label for="user">USERNAME</label><input id="user" maxlength="12" autocomplete="off" placeholder="boleh kosong" pattern="[A-Za-z0-9 _.\-]*" title="Huruf, angka, spasi, _ . -"></div>
+    <canvas id="game" width="180" height="150" tabindex="0" role="button" aria-label="Mini game Natal Run: lompati kotak dan pohon Natal, ambil kado"></canvas>
+    <button id="jump">MULAI</button>
+  </section>
+
+  <section class="win" data-tab="game" hidden><h2>LEADERBOARD<i></i></h2><div class="body">
+    <ol id="board"></ol>
+    <div id="empty">Belum ada skor. Isi username lalu main.</div>
+    <div class="small" id="mode" aria-live="polite"></div>
+  </div></section>
+
+  <section class="win" data-tab="musik" hidden><h2>PLAYER.EXE<i></i></h2><div class="body">
+    <div id="track" aria-live="polite"></div><div class="small" id="state"></div>
+    <canvas id="viz" width="160" height="40" aria-hidden="true"></canvas>
+    <div class="ctl"><button id="prev" aria-label="Lagu sebelumnya"></button><button id="play">PUTAR</button><button id="next" aria-label="Lagu berikutnya"></button></div>
+    <div class="row"><label for="vol" class="small">vol</label><input id="vol" type="range" min="0" max="1" step="0.01" value="0.6"></div>
+  </div></section>
+
+  <div class="dockbar">
+    <div class="mini"><button id="start" aria-label="Putar atau jeda musik"></button><span id="now"></span></div>
+    <nav aria-label="Menu">
+      <button data-go="home" aria-pressed="true">WAKTU</button><button data-go="game" aria-pressed="false">GAME</button><button data-go="musik" aria-pressed="false">MUSIK</button>
+    </nav>
+  </div>
+</main>
+<script src="app.js?v=20261223a"></script>
+<script src="game.js?v=20261223a"></script>
