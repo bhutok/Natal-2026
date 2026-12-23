@@ -1,0 +1,129 @@
+# =====================================================================
+#  .htaccess - People Of Ilusion (Apache 2.4 / LiteSpeed)
+#  Cocok dengan isi natal-2026-hoiosting.zip (index.html, style.css, app.js,
+#  game.js, leaderboard.php, folder audio/).
+#  Taruh di folder yang sama dengan index.html. Tidak berlaku di Nginx.
+#
+#  Jika situs menampilkan "500 Internal Server Error" setelah diunggah,
+#  hapus baris "Options" di bawah (hosting tidak mengizinkannya), lalu coba lagi.
+# =====================================================================
+
+ServerSignature Off
+Options -Indexes -MultiViews
+DirectoryIndex index.html
+AddDefaultCharset UTF-8
+
+# --- Hanya metode yang dipakai situs ---------------------------------
+<LimitExcept GET HEAD POST>
+  Require all denied
+</LimitExcept>
+
+# Batas ukuran isi permintaan (kiriman skor hanya puluhan byte)
+LimitRequestBody 4096
+
+# --- File yang tidak boleh dibuka dari luar --------------------------
+# file tersembunyi (.env, .git, dst.)
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+
+# kode sumber, catatan, cadangan, dan data (skor.json hanya dibaca oleh PHP)
+<FilesMatch "(?i)\.(ts|md|json|bak|old|orig|save|swp|sql|log|ini|sh|zip|gz|tar|env|ya?ml|lock)$">
+  Require all denied
+</FilesMatch>
+
+# skrip server: hanya leaderboard.php yang boleh dijalankan
+<FilesMatch "(?i)\.(php[0-9]?|phtml|phar|pl|py|cgi)$">
+  Require all denied
+</FilesMatch>
+<Files "leaderboard.php">
+  Require all granted
+</Files>
+
+# PHP: jangan tampilkan pesan error ke pengunjung (hanya jika PHP jalan sebagai modul Apache)
+<IfModule mod_php.c>
+  php_flag display_errors off
+</IfModule>
+<IfModule mod_php7.c>
+  php_flag display_errors off
+</IfModule>
+<IfModule mod_php8.c>
+  php_flag display_errors off
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType audio/mpeg .mp3
+  AddType text/javascript .js
+</IfModule>
+
+# --- Header keamanan --------------------------------------------------
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Cross-Origin-Resource-Policy "same-origin"
+  # Hanya skrip/gaya dari situs sendiri; font dari Google Fonts; tidak ada iframe, plugin, atau form.
+  # Kode sha256 di style-src mengizinkan SATU gaya inline di index.html:
+  #   <style>body{margin:0}[hidden]{display:none!important}</style>
+  # Jika isi tag <style> itu diubah, hash ini harus dihitung ulang (atau pindahkan gayanya ke style.css).
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'sha256-g3H56Izm26rAj/MLe0fuHF1AmJ/ul0c1cTpUaTIfRrA=' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
+  Header always unset X-Powered-By
+
+  # HTTPS-only (aktifkan HANYA jika situs sudah memakai HTTPS dengan benar; sulit dibatalkan):
+  # Header always set Strict-Transport-Security "max-age=31536000"
+
+  # Cache: HTML/CSS/JS selalu dicek ulang ke server (tidak nyangkut versi lama); lagu disimpan 30 hari
+  <FilesMatch "(?i)\.(html|css|js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "(?i)\.mp3$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml
+</IfModule>
+
+# --- Filter permintaan mencurigakan ----------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # (opsional) paksa HTTPS - hapus tanda # jika SSL sudah aktif
+  # RewriteCond %{HTTPS} !=on
+  # RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # folder tersembunyi (.git, .svn, .env) kecuali .well-known (sertifikat SSL)
+  RewriteRule "(^|/)\.(?!well-known/)" - [F]
+
+  # jalur yang biasa dipindai penyerang (situs ini tidak memakainya)
+  RewriteRule "^(wp-admin|wp-login|wp-content|wp-includes|xmlrpc|phpmyadmin|pma|adminer|vendor|node_modules|cgi-bin|backup)(/|\.|$)" - [F,NC]
+
+  # alat pemindai keamanan otomatis (mudah dipalsukan, hanya penyaring kasar)
+  RewriteCond %{HTTP_USER_AGENT} (sqlmap|nikto|wpscan|acunetix|havij|nmap|masscan|dirbuster|nessus|netsparker|zgrab) [NC]
+  RewriteRule ^ - [F]
+
+  # query string berbahaya (situs ini hanya memakai ?v=angka)
+  RewriteCond %{QUERY_STRING} (<|%3C).*script.*(>|%3E) [NC,OR]
+  RewriteCond %{QUERY_STRING} (union.*select|select.*from|insert\s+into|drop\s+table|information_schema) [NC,OR]
+  RewriteCond %{QUERY_STRING} (\.\./|%2e%2e|/etc/passwd|php://|data:text|base64_) [NC,OR]
+  RewriteCond %{QUERY_STRING} (eval|exec|system|passthru|shell_exec)\( [NC,OR]
+  RewriteCond %{QUERY_STRING} ^.{200,}$
+  RewriteRule ^ - [F]
+
+  # kiriman skor hanya dari halaman situs sendiri (browser selalu menyertakan Origin pada POST).
+  # Menolak kiriman langsung dari skrip/curl sederhana atau dari situs lain. Header Origin masih
+  # bisa dipalsukan oleh penyerang yang paham teknis, jadi ini bukan pengganti pembatasan di PHP.
+  RewriteCond %{REQUEST_METHOD} =POST
+  RewriteCond %{HTTP:Origin}@@%{HTTP_HOST} !^https?://(.+?)@@\1$ [NC]
+  RewriteRule ^ - [F]
+
+  # lagu hanya boleh diputar dari situs ini (cegah dipasang di situs lain)
+  RewriteCond %{REQUEST_URI} \.mp3$ [NC]
+  RewriteCond %{HTTP_REFERER} !^$
+  RewriteCond %{HTTP_REFERER}@@%{HTTP_HOST} !^https?://(.+?)/.*@@\1$ [NC]
+  RewriteRule ^ - [F]
+</IfModule>
