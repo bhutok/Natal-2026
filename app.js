@@ -30,6 +30,8 @@ function tick(){
   $('date').textContent=now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
   const is=left===0, home=tab==='home';  // 25 Des 00:00: tampilan otomatis berganti ke pohon Natal
   $('wait').hidden=!home||is;$('xmas').hidden=!home||!is;
+  const navHome=document.querySelector('[data-go=home]'),lbl=is?'NATAL':'WAKTU';  // tombol menu pertama ikut berubah saat hari Natal
+  if(navHome.textContent!==lbl)navHome.textContent=lbl;
 }
 function go(name){
   tab=name;
